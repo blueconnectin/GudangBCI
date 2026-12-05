@@ -33,3 +33,9 @@ Menu akun → Pengguna dapat membuat akun ADMIN / Tim Gudang, mengatur password 
 ## Otomasi
 
 GitHub push menyinkronkan Apps Script dan memperbarui deployment backend yang sama. Cloudflare Git integration membangun ulang frontend dari sumber yang sama. Pengaturan Cloudflare dan Secret dikelola pemilik akun sekali. GitHub Actions tidak memiliki akses ke dashboard Cloudflare atau Secret Pages, sehingga aktivasi tersebut tidak dilakukan oleh kode repository.
+
+## Jika sudah membuat Cloudflare Worker
+
+Worker bernama gudangbci juga didukung. Konfigurasi wrangler.jsonc memakai worker/index.js untuk API terautentikasi dan folder web/ sebagai Static Assets. Tidak perlu menghapus Worker atau membuat Pages baru. Build command: npm run build. Deploy command: npx wrangler deploy. Binding ASSETS disediakan oleh Wrangler dan tidak perlu diisi manual.
+
+Buka Worker gudangbci → Domains → Add custom domain → gudang.blueconnect.id. Secret GUDANG_APPS_SCRIPT_URL diatur pada Settings → Variables and Secrets Worker tersebut, bukan hanya Build variables. Perubahan akses Google tetap menunggu persetujuan eksplisit pemilik sesuai status di atas.
