@@ -1,1 +1,1 @@
-module.exports={testDir:'./tests',testMatch:'browser.spec.cjs',workers:1,timeout:45000,reporter:'line',use:{browserName:'chromium',headless:true,screenshot:'only-on-failure',trace:'retain-on-failure'}};
+module.exports={testDir:'./tests',testMatch:['browser.spec.cjs','cloud-browser.spec.cjs'],workers:1,timeout:45000,reporter:'line',use:{browserName:'chromium',headless:true,screenshot:'only-on-failure',trace:'retain-on-failure'}};

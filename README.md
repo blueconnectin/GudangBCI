@@ -13,11 +13,11 @@ Aplikasi awal Gudang & Material, mengikuti tema oranye tembaga keluarga Blueconn
 
 ## Akses dan konfigurasi
 
-Versi awal Web App ini dibatasi untuk pemilik proyek Google (MYSELF). Pemeriksaan akun aktif dilakukan di server sebelum membuka Spreadsheet. Login email/password mandiri, akses pegawai dan kartu Blueconnect Mobile belum diterapkan pada tahap ini. Jangan ubah akses menjadi publik sebelum autentikasi aplikasi disiapkan.
+Kode login mandiri dan transport HTTP terautentikasi sudah disiapkan. Akses deployment Google tetap MYSELF sampai pemilik menyetujui perubahan akses backend secara eksplisit. Frontend Cloudflare belum dapat terhubung ke backend privat tersebut.
 
 Repository secrets: APPS_SCRIPT_ID dan CLASPRC_JSON. CLASP_DEPLOYMENT_ID opsional jika ingin memilih deployment tertentu. ID koneksi dan token tidak dicantumkan di repository. Script Property SPREADSHEET_ID diatur pada proyek Apps Script. Fungsi setupGudang hanya memeriksa koneksi, tanpa mengubah data.
 
-Workflow menyinkronkan sumber lalu membuat Web App khusus pemilik sekali, atau memperbarui deployment yang sama berdasarkan deskripsi `Blueconnect Gudang managed`. URL tersedia di Apps Script → Terapkan → Kelola deployment. Jika Google meminta otorisasi ulang untuk akses email akun, izinkan dari akun pemilik proyek. Workflow tidak mencetak ID atau URL privat ke log publik.
+Workflow menyinkronkan sumber lalu membuat backend Web App terautentikasi sekali, atau memperbarui deployment yang sama berdasarkan deskripsi `Blueconnect Gudang managed`. URL tersedia di Apps Script → Terapkan → Kelola deployment. Jika Google meminta otorisasi ulang untuk akses email akun, izinkan dari akun pemilik proyek. Workflow tidak mencetak ID atau URL privat ke log publik.
 
 On first authorized app load, missing namespaced sheets are created: GM_Material, GM_Gudang, GM_Pergerakan, GM_Kategori, GM_Satuan, GM_Audit. Existing headers are checked before creation; unrelated sheets are untouched. Standard unit labels are initialized; no example material, warehouse or stock transaction is inserted. If headers or ledger rows are inconsistent, processing stops rather than silently changing or ignoring data.
 
@@ -26,3 +26,15 @@ On first authorized app load, missing namespaced sheets are created: GM_Material
 `npm test` checks authorization, nondestructive initialization, per-unit/per-warehouse balances, transfers, idempotent retries, overdraw/backdating rejection, metadata revisions, history protection, formula escaping and private deployment handling. Browser tests at 360, 390, 768, 1366 and 1920 px use the same Apps Script module with an in-memory spreadsheet. They exercise forms, a lost-response retry, five-tab navigation, native Back, warehouse transfer and CSV downloads. Test data is never written to the real Spreadsheet.
 
 Files under apps-script are Apps Script sources. The logo is an embedded optimized image asset generated for the Blueconnect family design. Drive document attachments and a custom domain are subsequent stages.
+
+## Frontend Cloudflare dan login mandiri
+
+Frontend kini dibangun dengan `npm run build` ke folder `web/`, untuk Cloudflare Pages. Kode backend memvalidasi sesi aplikasi sebelum setiap akses data melalui POST JSON; transport Cloudflare masih menunggu persetujuan pengaturan akses Google. Tampilan tidak dimuat dari Apps Script/iframe sehingga banner Google tidak ditampilkan pada frontend. Panduan aktivasi lengkap: [docs/cloudflare-setup.md](docs/cloudflare-setup.md).
+
+Akun native berada di GM_Akun dan sesi di GM_Sesi. Password diproses PBKDF2 SHA-256 100.000 iterasi di edge lalu diberi pepper HMAC di Apps Script; password mentah tidak disimpan di Sheet. Sesi acak disimpan di cookie HttpOnly/Secure/SameSite dan hanya hash HMAC token disimpan di Sheet, berlaku 8 jam. Reset password/nonaktifkan akun mencabut sesi melalui versi akun. Pembuatan admin pertama memerlukan kode sekali pakai yang dibuat pemilik melalui editor Apps Script, bukan endpoint publik.
+
+Role ADMIN mengelola material, gudang, master data dan pengguna. Role GUDANG membaca stok/riwayat dan mencatat pergerakan. Pembatasan diperiksa di server, bukan hanya menyembunyikan tombol. Google RPC lama tetap khusus pemilik; akses HTTP frontend membutuhkan sesi native, tidak mempercayai identitas/role dari browser. Build tidak menyertakan Script ID, Spreadsheet ID, URL backend atau kredensial.
+
+Kartu Gudang ditambahkan pada repository portal Mobile, dengan gateway tetap ke gudang.blueconnect.id. Hosting Pages, Secret GUDANG_APPS_SCRIPT_URL, dan custom domain harus diaktifkan pemilik akun Cloudflare sebelum kartu tersebut dapat membuka aplikasi. Saat layanan belum aktif, portal menampilkan pemulihan yang jelas, bukan layar kosong.
+
+**Status aktivasi:** akses Apps Script tetap MYSELF. Perubahan agar server Cloudflare dapat mengakses deployment memerlukan persetujuan eksplisit pemilik. Hosting Pages, backend Secret, custom domain dan akun admin pertama juga masih perlu diaktifkan. Tidak ada klaim koneksi produksi sudah berjalan.

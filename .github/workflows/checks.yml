@@ -11,10 +11,14 @@ jobs:
         with:
           node-version: '24'
       - run: npm test
+      - run: npm run build
       - name: Check source syntax
         run: |
           node --check scripts/preflight-apps-script.cjs
           node --check scripts/deploy-owner-webapp.cjs
+          node --check functions/api/gudang.js
+          node --check scripts/build-frontend.cjs
+          node --check < apps-script/WarehouseAuth.gs
           node --check < apps-script/BlueconnectWarehouse.gs
           node --check < apps-script/WarehouseClient.html
   browser:
@@ -28,6 +32,7 @@ jobs:
         run: npm install --prefix /tmp/gudang-browser @playwright/test --no-audit --no-fund
       - name: Install Chromium
         run: node /tmp/gudang-browser/node_modules/@playwright/test/cli.js install --with-deps chromium
+      - run: npm run build
       - name: Verify desktop and phone workflows
         env:
           NODE_PATH: /tmp/gudang-browser/node_modules

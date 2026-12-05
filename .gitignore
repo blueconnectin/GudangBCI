@@ -3,3 +3,6 @@
 .env
 .env.*
 node_modules/
+web/
+test-results/
+playwright-report/

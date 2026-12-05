@@ -1,0 +1,87 @@
+/** Independent Gudang accounts. Password PBKDF2 is computed by the edge, then peppered here. */
+const GM_AUTH_HEADERS_=['ID','EMAIL','NAMA','ROLE','AKTIF','SALT','VERIFIER','VERSI_SESI','GAGAL_LOGIN','DIBLOKIR_SAMPAI','DIBUAT_PADA','DIUBAH_PADA'];
+function gmAuthSheets_(){
+ const ss=gmBook_();let users=ss.getSheetByName('GM_Akun'),sessions=ss.getSheetByName('GM_Sesi');
+ if(!users){users=ss.insertSheet('GM_Akun');users.appendRow(GM_AUTH_HEADERS_);users.setFrozenRows(1);}
+ if(!sessions){sessions=ss.insertSheet('GM_Sesi');sessions.appendRow(['TOKEN_HASH','USER_ID','VERSI_SESI','BERAKHIR_PADA','DIBUAT_PADA']);sessions.setFrozenRows(1);}
+ return {users,sessions};
+}
+function gmAuthSecret_(){const props=PropertiesService.getScriptProperties();let value=props.getProperty('GUDANG_PASSWORD_PEPPER');if(!value){value=Utilities.getUuid()+Utilities.getUuid();props.setProperty('GUDANG_PASSWORD_PEPPER',value);}return value;}
+function gmAuthDigest_(value){return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(String(value),gmAuthSecret_())).replace(/=+$/,'');}
+function gmAuthRandom_(){return (Utilities.getUuid()+Utilities.getUuid()).replace(/-/g,'');}
+function gmAuthEqual_(a,b){a=String(a);b=String(b);let d=a.length^b.length;for(let i=0;i<Math.max(a.length,b.length);i++)d|=(a.charCodeAt(i)||0)^(b.charCodeAt(i)||0);return d===0;}
+function gmAuthEmail_(v){if(typeof v!=='string'||v.length>254||!/^\S+@[^\s@]+\.[^\s@]+$/.test(v.trim()))throw Error('INVALID_EMAIL');const email=v.trim().toLowerCase();if(/^[=+@-]/.test(email))throw Error('INVALID_EMAIL');return email;}
+function gmAuthProof_(v){if(typeof v!=='string'||!/^[a-f0-9]{64}$/.test(v))throw Error('INVALID_PASSWORD_PROOF');return v;}
+function gmAuthPublic_(r){return {id:r[0],email:r[1],name:String(r[2]).replace(/^'/,''),role:r[3],active:r[4]===true||r[4]===1};}
+function gmAuthSession_(token){
+ if(typeof token!=='string'||!/^[a-f0-9]{64}$/.test(token))throw Error('AUTH_REQUIRED');
+ const sh=gmAuthSheets_(),hash=gmAuthDigest_('session:'+token),now=Date.now();
+ const s=sh.sessions.getDataRange().getValues().slice(1).find(r=>gmAuthEqual_(r[0],hash)&&Number(r[3])>now);if(!s)throw Error('AUTH_REQUIRED');
+ const u=sh.users.getDataRange().getValues().slice(1).find(r=>r[0]===s[1]);if(!u||!gmAuthPublic_(u).active||Number(u[7])!==Number(s[2]))throw Error('AUTH_REQUIRED');
+ return {...gmAuthPublic_(u),uid:u[0],admin:u[3]==='ADMIN'};
+}
+function gmAuthAudit_(who,action,target){const audit=gmBook_().getSheetByName('GM_Audit');if(audit)audit.appendRow([new Date(),who,action,target]);}
+function gmAuthDispatch_(p){
+ const lock=LockService.getScriptLock();lock.waitLock(20000);
+ try{
+  const sh=gmAuthSheets_(),rows=sh.users.getDataRange().getValues().slice(1),x=p.record||{},action=p.action,now=Date.now();gmAuthSecret_();
+  if(action==='authConfig')return {method:'password',setupRequired:rows.length===0};
+  if(action==='authChallenge'){
+   const email=gmAuthEmail_(x.email),u=rows.find(r=>r[1]===email);
+   return {salt:u?u[5]:gmAuthRandom_(),iterations:100000};
+  }
+  if(action==='authSetup'){
+   if(rows.length)throw Error('ADMIN_ALREADY_CONFIGURED');
+   const props=PropertiesService.getScriptProperties(),code=props.getProperty('GUDANG_SETUP_HASH'),expiry=Number(props.getProperty('GUDANG_SETUP_EXPIRES'));
+   const cache=CacheService.getScriptCache(),key='gudang-setup-attempts',attempts=Number(cache.get(key)||0);if(attempts>=10)throw Error('TOO_MANY_ATTEMPTS');cache.put(key,String(attempts+1),900);
+   if(!code||expiry<now||typeof x.code!=='string'||!gmAuthEqual_(code,gmAuthDigest_('setup:'+x.code.trim())))throw Error('SETUP_CODE_INVALID');
+   const email=gmAuthEmail_(x.email),salt=String(x.salt||'');if(!/^[a-f0-9]{64}$/.test(salt))throw Error('INVALID_PASSWORD_PROOF');
+   const id='GMU-'+Utilities.getUuid(),name=String(x.name||'Admin Gudang').trim().slice(0,100);
+   sh.users.appendRow([id,email,"'"+name,'ADMIN',true,salt,gmAuthDigest_('password:'+gmAuthProof_(x.proof)),1,0,0,new Date(),new Date()]);
+   props.deleteProperty('GUDANG_SETUP_HASH');props.deleteProperty('GUDANG_SETUP_EXPIRES');gmAuthAudit_(id,'SETUP_GUDANG_ADMIN',id);return {configured:true};
+  }
+  if(action==='authLogin'){
+   const email=gmAuthEmail_(x.email),u=rows.find(r=>r[1]===email),cache=CacheService.getScriptCache(),key='gudang-login-'+gmAuthDigest_(email),attempts=Number(cache.get(key)||0);
+   if(attempts>=10||u&&Number(u[9])>now)throw Error('TOO_MANY_ATTEMPTS');
+   const proof=gmAuthProof_(x.proof),valid=u&&gmAuthPublic_(u).active&&gmAuthEqual_(u[6],gmAuthDigest_('password:'+proof));
+   if(!valid){cache.put(key,String(attempts+1),900);if(u){u[8]=Number(u[8]||0)+1;if(u[8]>=10){u[9]=now+900000;u[8]=0;}sh.users.getRange(rows.indexOf(u)+2,9,1,2).setValues([[u[8],u[9]]]);}throw Error('INVALID_CREDENTIALS');}
+   sh.users.getRange(rows.indexOf(u)+2,9,1,2).setValues([[0,0]]);cache.remove(key);
+   const token=gmAuthRandom_();sh.sessions.appendRow([gmAuthDigest_('session:'+token),u[0],u[7],now+28800000,new Date()]);
+   const all=sh.sessions.getDataRange().getValues();for(let i=all.length-1;i>=1;i--)if(Number(all[i][3])<=now)sh.sessions.deleteRow(i+1);
+   gmAuthAudit_(u[0],'LOGIN_GUDANG',u[0]);return {user:gmAuthPublic_(u),sessionToken:token};
+  }
+  const who=gmAuthSession_(p.sessionToken);
+  if(action==='authMe')return {user:who};
+  if(action==='authLogout'){
+   const values=sh.sessions.getDataRange().getValues(),hash=gmAuthDigest_('session:'+p.sessionToken);for(let i=values.length-1;i>=1;i--)if(gmAuthEqual_(values[i][0],hash))sh.sessions.deleteRow(i+1);return {signedOut:true};
+  }
+  if(who.role!=='ADMIN')throw Error('ADMIN_REQUIRED');
+  if(action==='authUsers')return {users:rows.map(gmAuthPublic_)};
+  if(action==='authCreateUser'){
+   const email=gmAuthEmail_(x.email),name=String(x.name||'').trim(),salt=String(x.salt||'');if(!name||name.length>100||!['ADMIN','GUDANG'].includes(x.role)||!/^[a-f0-9]{64}$/.test(salt))throw Error('INVALID_ACCOUNT');
+   if(rows.some(r=>r[1]===email))throw Error('EMAIL_EXISTS');const id='GMU-'+Utilities.getUuid();
+   sh.users.appendRow([id,email,"'"+name,x.role,true,salt,gmAuthDigest_('password:'+gmAuthProof_(x.proof)),1,0,0,new Date(),new Date()]);gmAuthAudit_(who.uid,'CREATE_GUDANG_ACCOUNT',id);return {id};
+  }
+  const user=rows.find(r=>r[0]===x.id);if(!user)throw Error('ACCOUNT_NOT_FOUND');const index=rows.indexOf(user)+2;
+  if(action==='authPassword'){
+   if(!/^[a-f0-9]{64}$/.test(String(x.salt||'')))throw Error('INVALID_PASSWORD_PROOF');
+   user[5]=x.salt;user[6]=gmAuthDigest_('password:'+gmAuthProof_(x.proof));user[7]=Number(user[7])+1;user[8]=0;user[9]=0;user[11]=new Date();sh.users.getRange(index,6,1,7).setValues([user.slice(5,12)]);gmAuthAudit_(who.uid,'RESET_GUDANG_PASSWORD',user[0]);return {updated:true};
+  }
+  if(action==='authSetActive'){
+   if(typeof x.active!=='boolean')throw Error('INVALID_ACCOUNT');if(user[0]===who.uid&&!x.active)throw Error('CANNOT_DISABLE_SELF');
+   if(!x.active&&user[3]==='ADMIN'&&rows.filter(r=>r[3]==='ADMIN'&&gmAuthPublic_(r).active).length<=1)throw Error('LAST_ADMIN_REQUIRED');
+   user[4]=x.active;user[7]=Number(user[7])+1;user[11]=new Date();sh.users.getRange(index,5,1,8).setValues([user.slice(4,12)]);gmAuthAudit_(who.uid,x.active?'ENABLE_GUDANG_ACCOUNT':'DISABLE_GUDANG_ACCOUNT',user[0]);return {updated:true};
+  }
+  throw Error('INVALID_ACTION');
+ }finally{lock.releaseLock();}
+}
+/** Run once in the Apps Script editor as the owner; never exposes credentials publicly. */
+function prepareGudangAdminSetup(){
+ gmOwner_();gmEnsure_(gmBook_());
+ const lock=LockService.getScriptLock();lock.waitLock(20000);try{
+  if(gmAuthSheets_().users.getLastRow()>1)throw Error('ADMIN_ALREADY_CONFIGURED');
+  const code=gmAuthRandom_(),props=PropertiesService.getScriptProperties();props.setProperty('GUDANG_SETUP_HASH',gmAuthDigest_('setup:'+code));props.setProperty('GUDANG_SETUP_EXPIRES',String(Date.now()+900000));
+  console.log('Kode penyiapan admin Gudang (berlaku 15 menit): '+code);
+ }finally{lock.releaseLock();}
+}
+
