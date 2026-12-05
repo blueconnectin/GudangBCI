@@ -1,0 +1,1 @@
+{"name":"blueconnect-gudang","private":true,"scripts":{"test":"node --test tests/*.test.cjs","test:browser":"playwright test"}}

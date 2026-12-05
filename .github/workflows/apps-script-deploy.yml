@@ -50,12 +50,9 @@ jobs:
       - name: Push source to Apps Script
         if: steps.config.outputs.ready == 'true'
         run: clasp push --force
-      - name: Update Web App deployment
-        if: steps.config.outputs.ready == 'true' && steps.config.outputs.deployment == 'true'
-        run: clasp deploy --deploymentId "$CLASP_DEPLOYMENT_ID" --description "Gudang source $GITHUB_SHA"
-      - name: Deployment status
-        if: steps.config.outputs.ready == 'true' && steps.config.outputs.deployment != 'true'
-        run: echo 'Sumber tersinkron. Deployment Web App dilewati karena CLASP_DEPLOYMENT_ID belum diatur.'
+      - name: Create or update owner Web App
+        if: steps.config.outputs.ready == 'true'
+        run: node scripts/deploy-owner-webapp.cjs
       - name: Remove authorization files
         if: always()
         run: |
@@ -64,3 +61,4 @@ jobs:
           fs.rmSync(path.join(os.homedir(),'.clasprc.json'),{force:true});
           fs.rmSync('.clasp.json',{force:true});
           NODE
+
