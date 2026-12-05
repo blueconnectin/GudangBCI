@@ -18,7 +18,7 @@ Gunakan Pages dengan Functions; jangan gunakan formulir Worker yang meminta `npx
 
 Di Apps Script → Terapkan → Kelola deployment, salin URL aplikasi web backend. Di Cloudflare project → Settings → Variables and Secrets tambahkan **GUDANG_APPS_SCRIPT_URL** sebagai Secret untuk Production (dan Preview jika dibutuhkan). Gunakan URL exec, bukan URL editor/Drive. URL yang mengandung indeks akun Google akan dinormalisasi di server. Deploy ulang setelah menambah variabel.
 
-Kode transport HTTP sudah siap, tetapi deployment Google tetap MYSELF. Aktivasi koneksi server Cloudflare menunggu persetujuan eksplisit pemilik atas perubahan akses Google. Setiap permintaan data tetap akan membutuhkan sesi aplikasi. Pengunjung selain akun Google pemilik hanya mendapat tautan frontend; RPC data tetap memeriksa pemilik. RPC lama tetap membutuhkan akun Google pemilik. Jangan menaruh URL backend atau file clasp di kode frontend atau chat publik.
+Pemilik telah menyetujui transport HTTP tanpa login Google untuk server Cloudflare. Setiap permintaan data tetap memerlukan sesi login aplikasi Gudang. Pengunjung selain akun Google pemilik hanya mendapat tautan frontend; RPC data tetap memeriksa pemilik. RPC lama tetap membutuhkan akun Google pemilik. Jangan menaruh URL backend atau file clasp di kode frontend atau chat publik.
 
 ## 3. Domain
 
@@ -38,4 +38,4 @@ GitHub push menyinkronkan Apps Script dan memperbarui deployment backend yang sa
 
 Worker bernama gudangbci juga didukung. Konfigurasi wrangler.jsonc memakai worker/index.js untuk API terautentikasi dan folder web/ sebagai Static Assets. Tidak perlu menghapus Worker atau membuat Pages baru. Build command: npm run build. Deploy command: npx wrangler deploy. Binding ASSETS disediakan oleh Wrangler dan tidak perlu diisi manual.
 
-Buka Worker gudangbci → Domains → Add custom domain → gudang.blueconnect.id. Secret GUDANG_APPS_SCRIPT_URL diatur pada Settings → Variables and Secrets Worker tersebut, bukan hanya Build variables. Perubahan akses Google tetap menunggu persetujuan eksplisit pemilik sesuai status di atas.
+Buka Worker gudangbci → Domains → Add custom domain → gudang.blueconnect.id. Secret GUDANG_APPS_SCRIPT_URL diatur pada Settings → Variables and Secrets Worker tersebut, bukan hanya Build variables. Persetujuan akses jaringan backend sudah diberikan pemilik; koneksi data tetap membutuhkan login aplikasi.

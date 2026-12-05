@@ -53,6 +53,9 @@ jobs:
       - name: Create or update authenticated backend
         if: steps.config.outputs.ready == 'true'
         run: node scripts/deploy-owner-webapp.cjs
+      - name: Verify authenticated backend
+        if: steps.config.outputs.ready == 'true'
+        run: node scripts/verify-backend.cjs
       - name: Remove authorization files
         if: always()
         run: |

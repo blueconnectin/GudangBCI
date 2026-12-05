@@ -13,7 +13,7 @@ Aplikasi awal Gudang & Material, mengikuti tema oranye tembaga keluarga Blueconn
 
 ## Akses dan konfigurasi
 
-Kode login mandiri dan transport HTTP terautentikasi sudah disiapkan. Akses deployment Google tetap MYSELF sampai pemilik menyetujui perubahan akses backend secara eksplisit. Frontend Cloudflare belum dapat terhubung ke backend privat tersebut.
+Kode login mandiri dan transport HTTP terautentikasi sudah disiapkan. Pemilik telah menyetujui transport backend tanpa login Google. Setiap permintaan data tetap memerlukan sesi login akun Gudang.
 
 Repository secrets: APPS_SCRIPT_ID dan CLASPRC_JSON. CLASP_DEPLOYMENT_ID opsional jika ingin memilih deployment tertentu. ID koneksi dan token tidak dicantumkan di repository. Script Property SPREADSHEET_ID diatur pada proyek Apps Script. Fungsi setupGudang hanya memeriksa koneksi, tanpa mengubah data.
 
@@ -29,7 +29,7 @@ Files under apps-script are Apps Script sources. The logo is an embedded optimiz
 
 ## Frontend Cloudflare dan login mandiri
 
-Frontend kini dibangun dengan `npm run build` ke folder `web/`, untuk Cloudflare Pages. Kode backend memvalidasi sesi aplikasi sebelum setiap akses data melalui POST JSON; transport Cloudflare masih menunggu persetujuan pengaturan akses Google. Tampilan tidak dimuat dari Apps Script/iframe sehingga banner Google tidak ditampilkan pada frontend. Panduan aktivasi lengkap: [docs/cloudflare-setup.md](docs/cloudflare-setup.md).
+Frontend kini dibangun dengan `npm run build` ke folder `web/`, untuk Cloudflare Pages. Kode backend memvalidasi sesi aplikasi sebelum setiap akses data melalui POST JSON; transport Cloudflare menggunakan endpoint Google dengan login aplikasi yang diperiksa di backend. Tampilan tidak dimuat dari Apps Script/iframe sehingga banner Google tidak ditampilkan pada frontend. Panduan aktivasi lengkap: [docs/cloudflare-setup.md](docs/cloudflare-setup.md).
 
 Akun native berada di GM_Akun dan sesi di GM_Sesi. Password diproses PBKDF2 SHA-256 100.000 iterasi di edge lalu diberi pepper HMAC di Apps Script; password mentah tidak disimpan di Sheet. Sesi acak disimpan di cookie HttpOnly/Secure/SameSite dan hanya hash HMAC token disimpan di Sheet, berlaku 8 jam. Reset password/nonaktifkan akun mencabut sesi melalui versi akun. Pembuatan admin pertama memerlukan kode sekali pakai yang dibuat pemilik melalui editor Apps Script, bukan endpoint publik.
 
@@ -37,4 +37,4 @@ Role ADMIN mengelola material, gudang, master data dan pengguna. Role GUDANG mem
 
 Kartu Gudang ditambahkan pada repository portal Mobile, dengan gateway tetap ke gudang.blueconnect.id. Hosting Pages, Secret GUDANG_APPS_SCRIPT_URL, dan custom domain harus diaktifkan pemilik akun Cloudflare sebelum kartu tersebut dapat membuka aplikasi. Saat layanan belum aktif, portal menampilkan pemulihan yang jelas, bukan layar kosong.
 
-**Status aktivasi:** akses Apps Script tetap MYSELF. Perubahan agar server Cloudflare dapat mengakses deployment memerlukan persetujuan eksplisit pemilik. Hosting Pages, backend Secret, custom domain dan akun admin pertama juga masih perlu diaktifkan. Tidak ada klaim koneksi produksi sudah berjalan.
+**Status aktivasi:** pemilik secara eksplisit mengizinkan akses jaringan backend untuk Cloudflare. Backend menolak data tanpa sesi aplikasi. Hosting/domain Cloudflare, Secret GUDANG_APPS_SCRIPT_URL dan akun admin pertama tetap memerlukan konfigurasi pemilik.
