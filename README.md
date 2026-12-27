@@ -46,3 +46,7 @@ Database hanya untuk akun pemilik/layanan backend; akses pengguna tetap melalui 
 ## Sprint 2 — kartu stok
 
 Buka Material → Kartu stok, atau Laporan → Kartu stok material. Pilih satu material, gudang (atau semua gudang), dan rentang tanggal hingga snapshot hari ini. Saldo awal, masuk, keluar, transfer masuk/keluar, saldo akhir per hari, serta referensi dan catatan tersedia dari riwayat yang sudah dilindungi sesi. Transfer internal tidak dihitung sebagai pemasukan/keluaran total; satuan berbeda tidak dijumlahkan. Minimum material berlaku pada total saat ini; kekurangan ditampilkan sebagai informasi, bukan perubahan stok. Tidak ada penulisan atau API tambahan.
+
+## Sprint 3 — stock opname sementara
+
+Laporan → Stock opname: pilih gudang aktif, masukkan hasil hitung fisik tiap material (termasuk stok sistem nol). Kosong berbeda dengan nol; jumlah nonnegatif hingga tiga desimal (koma/titik) dibandingkan tepat dalam bilangan bulat. Status sesuai/lebih/kurang ditampilkan per satuan, tanpa menjumlahkan satuan yang berbeda. Jumlah jenis material dihitung terpisah. Selisih bukan koreksi stok. Tidak ada API, riwayat tersimpan, jurnal penyesuaian, atau perubahan otorisasi. Isian hanya tersedia di memori browser sampai mengganti gudang, menghapus isian, me-refresh/memuat ulang data, atau keluar; hitung ulang setelah pergerakan baru.
