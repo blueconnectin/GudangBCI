@@ -50,3 +50,8 @@ Buka Material → Kartu stok, atau Laporan → Kartu stok material. Pilih satu m
 ## Sprint 3 — stock opname sementara
 
 Laporan → Stock opname: pilih gudang aktif, masukkan hasil hitung fisik tiap material (termasuk stok sistem nol). Kosong berbeda dengan nol; jumlah nonnegatif hingga tiga desimal (koma/titik) dibandingkan tepat dalam bilangan bulat. Status sesuai/lebih/kurang ditampilkan per satuan, tanpa menjumlahkan satuan yang berbeda. Jumlah jenis material dihitung terpisah. Selisih bukan koreksi stok. Tidak ada API, riwayat tersimpan, jurnal penyesuaian, atau perubahan otorisasi. Isian hanya tersedia di memori browser sampai mengganti gudang, menghapus isian, me-refresh/memuat ulang data, atau keluar; hitung ulang setelah pergerakan baru.
+
+## Sprint 5 — analisis dan laporan
+
+Beranda menampilkan jenis material aktif cukup/rendah/kosong (kategori saling eksklusif; kosong termasuk material tanpa minimum) dan jumlah jenis material dengan stok positif per gudang aktif, bukan jumlah satuan campuran. Jenis material yang sama dapat muncul di beberapa gudang. Grafik aktivitas menggunakan jumlah transaksi dan tersedia pada layar kecil.
+Riwayat pergerakan mendukung pencarian, jenis, gudang, dan rentang tanggal opsional; referensi/catatan ditampilkan saat tombol Rincian dibuka. Unduhan mutasi CSV mengikuti gudang dan periode laporan, memuat jumlah asli per satuan serta referensi/catatan, dengan perlindungan formula CSV. Satu transfer hanya satu baris. Tidak ada perubahan alur maupun hak akses, dan tidak ada integrasi FTTH otomatis.
