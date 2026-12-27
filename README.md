@@ -55,3 +55,11 @@ Laporan → Stock opname: pilih gudang aktif, masukkan hasil hitung fisik tiap m
 
 Beranda menampilkan jenis material aktif cukup/rendah/kosong (kategori saling eksklusif; kosong termasuk material tanpa minimum) dan jumlah jenis material dengan stok positif per gudang aktif, bukan jumlah satuan campuran. Jenis material yang sama dapat muncul di beberapa gudang. Grafik aktivitas menggunakan jumlah transaksi dan tersedia pada layar kecil.
 Riwayat pergerakan mendukung pencarian, jenis, gudang, dan rentang tanggal opsional; referensi/catatan ditampilkan saat tombol Rincian dibuka. Unduhan mutasi CSV mengikuti gudang dan periode laporan, memuat jumlah asli per satuan serta referensi/catatan, dengan perlindungan formula CSV. Satu transfer hanya satu baris. Tidak ada perubahan alur maupun hak akses, dan tidak ada integrasi FTTH otomatis.
+
+## Panduan singkat — UI Gudang
+
+1. **Beranda:** pantau stok rendah dan kosong, distribusi jenis material, serta aktivitas transaksi. Grafik memakai jumlah jenis atau transaksi, bukan penjumlahan satuan berbeda.
+2. **Material:** cari nama/kode; ADMIN dapat tambah/edit master. Pilih Kartu stok untuk saldo historis.
+3. **Pergerakan:** catat masuk, keluar, transfer; periksa gudang, satuan, tanggal, jumlah dan referensi sebelum menyimpan. Bila respons penyimpanan tidak terkonfirmasi, ulangi dengan isi identik atau muat ulang riwayat. Rincian menyimpan referensi/catatan yang telah dicatat, bukan persetujuan otomatis.
+4. **Gudang:** lihat lokasi dan stok per gudang. **Laporan** dipisah menjadi Stok gudang (CSV snapshot), Kartu stok, Stock opname (sementara tanpa koreksi), dan Mutasi (CSV terfilter). Gunakan pilihan gudang yang sesuai; tiap kartu/opname mempunyai pemilih sendiri.
+5. **Akun:** ADMIN mengelola master dan pengguna; GUDANG membaca serta mencatat pergerakan. Keluar setelah selesai. Tidak tampilkan saldo jika data tidak valid; admin perlu memeriksa sumber sebelum melanjutkan.
