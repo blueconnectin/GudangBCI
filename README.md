@@ -38,3 +38,7 @@ Role ADMIN mengelola material, gudang, master data dan pengguna. Role GUDANG mem
 Kartu Gudang ditambahkan pada repository portal Mobile, dengan gateway tetap ke gudang.blueconnect.id. Hosting Pages, Secret GUDANG_APPS_SCRIPT_URL, dan custom domain harus diaktifkan pemilik akun Cloudflare sebelum kartu tersebut dapat membuka aplikasi. Saat layanan belum aktif, portal menampilkan pemulihan yang jelas, bukan layar kosong.
 
 **Status aktivasi:** pemilik secara eksplisit mengizinkan akses jaringan backend untuk Cloudflare. Backend menolak data tanpa sesi aplikasi. Hosting/domain Cloudflare, Secret GUDANG_APPS_SCRIPT_URL dan akun admin pertama tetap memerlukan konfigurasi pemilik.
+
+## Sprint 1 — keamanan dan integritas
+
+Database hanya untuk akun pemilik/layanan backend; akses pengguna tetap melalui sesi Gudang. Validasi menolak ID kosong atau ganda pada baris yang berisi data, kode material ganda, pengulangan identitas permintaan lintas transaksi/master, kaki mutasi yang tidak sesuai, dan jumlah nonnumerik. Perhitungan stok menggunakan jumlah berskala bilangan bulat yang diperiksa batasnya. Jika data sumber ambigu, saldo tidak ditampilkan dan perubahan stok dihentikan; tidak ada koreksi/penghapusan otomatis. Pemeriksaan sesi HTTP dilakukan di dalam lock yang sama dengan perubahan akun. Seluruh pengujian menggunakan spreadsheet in-memory, bukan database produksi.

@@ -1,9 +1,11 @@
 /** Independent Gudang accounts. Password PBKDF2 is computed by the edge, then peppered here. */
 const GM_AUTH_HEADERS_=['ID','EMAIL','NAMA','ROLE','AKTIF','SALT','VERIFIER','VERSI_SESI','GAGAL_LOGIN','DIBLOKIR_SAMPAI','DIBUAT_PADA','DIUBAH_PADA'];
+const GM_SESSION_HEADERS_=['TOKEN_HASH','USER_ID','VERSI_SESI','BERAKHIR_PADA','DIBUAT_PADA'];
 function gmAuthSheets_(){
  const ss=gmBook_();let users=ss.getSheetByName('GM_Akun'),sessions=ss.getSheetByName('GM_Sesi');
+ for(const [sheet,headers] of [[users,GM_AUTH_HEADERS_],[sessions,GM_SESSION_HEADERS_]])if(sheet){const row=sheet.getRange(1,1,1,headers.length).getValues()[0];if(headers.some((v,i)=>row[i]!==v))throw Error('SCHEMA_CONFLICT');}
  if(!users){users=ss.insertSheet('GM_Akun');users.appendRow(GM_AUTH_HEADERS_);users.setFrozenRows(1);}
- if(!sessions){sessions=ss.insertSheet('GM_Sesi');sessions.appendRow(['TOKEN_HASH','USER_ID','VERSI_SESI','BERAKHIR_PADA','DIBUAT_PADA']);sessions.setFrozenRows(1);}
+ if(!sessions){sessions=ss.insertSheet('GM_Sesi');sessions.appendRow(GM_SESSION_HEADERS_);sessions.setFrozenRows(1);}
  return {users,sessions};
 }
 function gmAuthSecret_(){const props=PropertiesService.getScriptProperties();let value=props.getProperty('GUDANG_PASSWORD_PEPPER');if(!value){value=Utilities.getUuid()+Utilities.getUuid();props.setProperty('GUDANG_PASSWORD_PEPPER',value);}return value;}
@@ -13,18 +15,19 @@ function gmAuthEqual_(a,b){a=String(a);b=String(b);let d=a.length^b.length;for(l
 function gmAuthEmail_(v){if(typeof v!=='string'||v.length>254||!/^\S+@[^\s@]+\.[^\s@]+$/.test(v.trim()))throw Error('INVALID_EMAIL');const email=v.trim().toLowerCase();if(/^[=+@-]/.test(email))throw Error('INVALID_EMAIL');return email;}
 function gmAuthProof_(v){if(typeof v!=='string'||!/^[a-f0-9]{64}$/.test(v))throw Error('INVALID_PASSWORD_PROOF');return v;}
 function gmAuthPublic_(r){return {id:r[0],email:r[1],name:String(r[2]).replace(/^'/,''),role:r[3],active:r[4]===true||r[4]===1};}
+function gmAuthUsersRows_(sheet){const rows=sheet.getDataRange().getValues().slice(1),ids=new Set(),emails=new Set();for(const r of rows){if(gmBlankRow_(r))continue;const email=String(r[1]||'').trim().toLowerCase();if(!gmValidLedgerId_(r[0])||!email||r[1]!==email||ids.has(r[0])||emails.has(email)||!['ADMIN','GUDANG'].includes(r[3]))throw Error('AUTH_DATA_INVALID');ids.add(r[0]);emails.add(email);}return rows;}
 function gmAuthSession_(token){
  if(typeof token!=='string'||!/^[a-f0-9]{64}$/.test(token))throw Error('AUTH_REQUIRED');
  const sh=gmAuthSheets_(),hash=gmAuthDigest_('session:'+token),now=Date.now();
- const s=sh.sessions.getDataRange().getValues().slice(1).find(r=>gmAuthEqual_(r[0],hash)&&Number(r[3])>now);if(!s)throw Error('AUTH_REQUIRED');
- const u=sh.users.getDataRange().getValues().slice(1).find(r=>r[0]===s[1]);if(!u||!gmAuthPublic_(u).active||Number(u[7])!==Number(s[2]))throw Error('AUTH_REQUIRED');
+ const matches=sh.sessions.getDataRange().getValues().slice(1).filter(r=>gmAuthEqual_(r[0],hash)&&Number(r[3])>now);if(matches.length!==1)throw Error('AUTH_REQUIRED');const s=matches[0];
+ const u=gmAuthUsersRows_(sh.users).find(r=>r[0]===s[1]);if(!u||!gmAuthPublic_(u).active||!Number.isSafeInteger(Number(u[7]))||Number(u[7])<1||Number(u[7])!==Number(s[2]))throw Error('AUTH_REQUIRED');
  return {...gmAuthPublic_(u),uid:u[0],admin:u[3]==='ADMIN'};
 }
 function gmAuthAudit_(who,action,target){const audit=gmBook_().getSheetByName('GM_Audit');if(audit)audit.appendRow([new Date(),who,action,target]);}
 function gmAuthDispatch_(p){
  const lock=LockService.getScriptLock();lock.waitLock(20000);
  try{
-  const sh=gmAuthSheets_(),rows=sh.users.getDataRange().getValues().slice(1),x=p.record||{},action=p.action,now=Date.now();gmAuthSecret_();
+  const sh=gmAuthSheets_(),rows=gmAuthUsersRows_(sh.users),x=p.record||{},action=p.action,now=Date.now();gmAuthSecret_();
   if(action==='authConfig')return {method:'password',setupRequired:rows.length===0};
   if(action==='authChallenge'){
    const email=gmAuthEmail_(x.email),u=rows.find(r=>r[1]===email);
@@ -56,7 +59,7 @@ function gmAuthDispatch_(p){
    const values=sh.sessions.getDataRange().getValues(),hash=gmAuthDigest_('session:'+p.sessionToken);for(let i=values.length-1;i>=1;i--)if(gmAuthEqual_(values[i][0],hash))sh.sessions.deleteRow(i+1);return {signedOut:true};
   }
   if(who.role!=='ADMIN')throw Error('ADMIN_REQUIRED');
-  if(action==='authUsers')return {users:rows.map(gmAuthPublic_)};
+  if(action==='authUsers')return {users:rows.filter(r=>!gmBlankRow_(r)).map(gmAuthPublic_)};
   if(action==='authCreateUser'){
    const email=gmAuthEmail_(x.email),name=String(x.name||'').trim(),salt=String(x.salt||'');if(!name||name.length>100||!['ADMIN','GUDANG'].includes(x.role)||!/^[a-f0-9]{64}$/.test(salt))throw Error('INVALID_ACCOUNT');
    if(rows.some(r=>r[1]===email))throw Error('EMAIL_EXISTS');const id='GMU-'+Utilities.getUuid();
