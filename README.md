@@ -42,3 +42,7 @@ Kartu Gudang ditambahkan pada repository portal Mobile, dengan gateway tetap ke 
 ## Sprint 1 — keamanan dan integritas
 
 Database hanya untuk akun pemilik/layanan backend; akses pengguna tetap melalui sesi Gudang. Validasi menolak ID kosong atau ganda pada baris yang berisi data, kode material ganda, pengulangan identitas permintaan lintas transaksi/master, kaki mutasi yang tidak sesuai, dan jumlah nonnumerik. Perhitungan stok menggunakan jumlah berskala bilangan bulat yang diperiksa batasnya. Jika data sumber ambigu, saldo tidak ditampilkan dan perubahan stok dihentikan; tidak ada koreksi/penghapusan otomatis. Pemeriksaan sesi HTTP dilakukan di dalam lock yang sama dengan perubahan akun. Seluruh pengujian menggunakan spreadsheet in-memory, bukan database produksi.
+
+## Sprint 2 — kartu stok
+
+Buka Material → Kartu stok, atau Laporan → Kartu stok material. Pilih satu material, gudang (atau semua gudang), dan rentang tanggal hingga snapshot hari ini. Saldo awal, masuk, keluar, transfer masuk/keluar, saldo akhir per hari, serta referensi dan catatan tersedia dari riwayat yang sudah dilindungi sesi. Transfer internal tidak dihitung sebagai pemasukan/keluaran total; satuan berbeda tidak dijumlahkan. Minimum material berlaku pada total saat ini; kekurangan ditampilkan sebagai informasi, bukan perubahan stok. Tidak ada penulisan atau API tambahan.
