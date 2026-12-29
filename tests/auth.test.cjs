@@ -20,3 +20,35 @@ test('stock actor is verified under the same lock after a previously valid sessi
 test('duplicated active session hash is rejected rather than resolving an ambiguous identity',()=>{
  const f=authFixture(),a=admin(f);f.sheets.GM_Sesi.rows.push(f.sheets.GM_Sesi.rows[1].slice());assert.equal(f.auth('authMe',{},a.sessionToken).error,'AUTH_REQUIRED');
 });
+
+test('Gudang links require active BCI membership plus native proof, never infer role or email; unlink preserves manual login',()=>{
+ const f=authFixture(),a=admin(f),s=salt(),pass='synthetic-staff-123';
+ const created=f.auth('authCreateUser',{name:'Staff Gudang',email:'staff@example.test',role:'GUDANG',salt:s,proof:proof(pass,s)},a.sessionToken);assert(created.ok);
+ const manual=f.auth('authLogin',{email:'staff@example.test',proof:proof(pass,s)}).result;
+ let uid='syntheticStaff',portalAdmin=false,status=200,audience='blueconnect-gudang';
+ f.c.UrlFetchApp={fetch:(url,opts)=>{assert.equal(url,'https://mobile.blueconnect.id/api/gudang/identity');assert.equal(opts.headers.Authorization,'Bearer a.b.c');assert.equal(opts.followRedirects,false);return{getResponseCode:()=>status,getContentText:()=>JSON.stringify({audience,uid,portalAdmin,expiresAt:Math.floor(f.c.Date.now()/1000)+300})}}};
+ const link={email:'staff@example.test',proof:proof(pass,s),confirmed:true,portalToken:'a.b.c',role:'ADMIN',uid:'forged'};
+ assert.equal(f.auth('authPortalLogin',{portalToken:'bad'}).error,'PORTAL_ACCESS_DENIED');
+ assert.equal(f.auth('authPortalLogin',{portalToken:'a.b.c'}).error,'PORTAL_LINK_REQUIRED');
+ assert.equal(f.auth('authPortalLink',{...link,confirmed:false}).error,'PORTAL_CONFIRM_REQUIRED');
+ assert.equal(f.auth('authPortalLink',{...link,proof:'f'.repeat(64)}).error,'INVALID_CREDENTIALS');
+ const adminProof=proof('Gudang-Test-123',f.sheets.GM_Akun.rows[1][5]);assert.equal(f.auth('authPortalLink',{...link,email:'admin@example.test',proof:adminProof}).error,'PORTAL_ACCESS_DENIED');
+ const linked=f.auth('authPortalLink',link).result;assert.equal(linked.user.role,'GUDANG');assert.equal(linked.user.id,manual.user.id);
+ assert.equal(f.auth('authUsers',{},linked.sessionToken).error,'ADMIN_REQUIRED');
+ const denied=JSON.parse(f.c.doPost({postData:{contents:JSON.stringify({action:'saveWarehouse',record:{name:'Unauthorized',requestId:crypto.randomUUID()},sessionToken:linked.sessionToken,admin:true})}}).text);assert.equal(denied.error,'ADMIN_REQUIRED');
+ assert.equal(f.sheets.Portal_Gudang_Links.rows.length,2);
+ const again=f.auth('authPortalLogin',{portalToken:'a.b.c'}).result;assert.equal(again.user.id,manual.user.id);
+ uid='otherCentral';assert.equal(f.auth('authPortalLink',link).error,'PORTAL_LINK_CONFLICT');uid='syntheticStaff';audience='wrong';assert.equal(f.auth('authPortalLogin',{portalToken:'a.b.c'}).error,'PORTAL_ACCESS_DENIED');audience='blueconnect-gudang';
+ assert.equal(f.auth('authPortalLogout',{},manual.sessionToken).result.signedOut,false);
+ assert.equal(f.auth('authPortalRevoke',{id:manual.user.id,confirmed:true},linked.sessionToken).error,'ADMIN_REQUIRED');
+ assert(f.auth('authPortalRevoke',{id:manual.user.id,confirmed:true},a.sessionToken).ok);
+ assert.equal(f.auth('authMe',{},linked.sessionToken).error,'AUTH_REQUIRED');assert.equal(f.auth('authMe',{},again.sessionToken).error,'AUTH_REQUIRED');assert(f.auth('authMe',{},manual.sessionToken).ok);
+ assert(f.auth('authPortalLink',link).ok);assert.equal(f.auth('authMe',{},linked.sessionToken).error,'AUTH_REQUIRED');
+ assert(f.auth('authSetActive',{id:manual.user.id,active:false},a.sessionToken).ok);assert.equal(f.auth('authPortalLogin',{portalToken:'a.b.c'}).error,'PORTAL_ACCESS_DENIED');
+});
+test('owner diagnostic explicitly requests only external-request scope and sends no native data',()=>{
+ const f=authFixture();let calls=0,checks=0;
+ f.c.ScriptApp={AuthMode:{FULL:'full'},requireScopes:(mode,scopes)=>{checks++;assert.equal(mode,'full');assert.equal(scopes.length,1);assert.equal(scopes[0],'https://www.googleapis.com/auth/script.external_request')}};
+ f.c.UrlFetchApp={fetch:(url,o)=>{calls++;assert.equal(url,'https://mobile.blueconnect.id/api/gudang/identity');assert.equal(o.headers.Authorization,'Bearer a.b.c');return{getResponseCode:()=>401}}};
+ f.setUser('');assert.throws(()=>f.c.testGudangPortalConnection(),/OWNER_REQUIRED/);assert.equal(calls,0);f.setUser('owner@example.test');f.c.testGudangPortalConnection();assert.equal(checks,1);assert.equal(calls,1);assert.match(f.logs.at(-1),/HTTP 401/);assert(!f.sheets.Portal_Gudang_Links);
+});
