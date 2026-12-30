@@ -307,3 +307,96 @@ table td{border-bottom:1px solid #f0e8e0}
 }
 #warehouse-stock-table{padding:24px}
 @media(max-width:600px){#warehouse-stock-table{padding:16px}}
+
+/* UI polish: stock details stay a real two-column table at every width. */
+#warehouse-stock-dialog{overflow-x:hidden;scroll-padding-top:76px}
+#warehouse-stock-table{min-width:0;padding:16px 20px 20px}
+#warehouse-stock-table .compact-stock{overflow:visible;min-width:0}
+#warehouse-stock-table table{display:table;width:100%;min-width:0;table-layout:fixed;border-spacing:0}
+#warehouse-stock-table thead th{font-size:13px;line-height:1.35;background:#f5eee7;padding:12px 10px;color:var(--ink)}
+#warehouse-stock-table thead th:first-child{width:58%;border-radius:10px 0 0 10px}
+#warehouse-stock-table thead th:last-child{text-align:right;border-radius:0 10px 10px 0}
+#warehouse-stock-table tbody th,#warehouse-stock-table tbody td{padding:12px 10px;border-bottom:1px solid #eadfd5;vertical-align:middle;min-width:0;text-align:left;background:transparent}
+#warehouse-stock-table tbody th{font-size:14px;line-height:1.4;font-weight:600;white-space:normal;overflow-wrap:anywhere}
+#warehouse-stock-table tbody th strong{font-weight:700}
+#warehouse-stock-table tbody th small{display:block;font-weight:400;font-size:12px;color:var(--muted);margin-top:3px}
+#warehouse-stock-table tbody td.qty{text-align:right;white-space:normal}
+.compact-stock-quantity{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:baseline;gap:3px 5px;line-height:1.4;overflow-wrap:anywhere}
+.compact-stock-quantity strong{font-size:clamp(13px,2.3vw,16px);font-variant-numeric:tabular-nums;font-weight:750}
+.compact-stock-quantity small{font-size:12px;font-weight:500;color:var(--muted);overflow-wrap:anywhere}
+#warehouse-stock-table tbody .empty-cell{text-align:center;padding:24px 12px}
+#warehouse-stock-table .pager{flex-wrap:wrap;gap:8px}
+#warehouse-stock-table .pager-controls{flex-wrap:wrap;gap:8px}
+#warehouse-stock-table .pager-controls button{white-space:normal}
+/* A modal's title/close control remain available while scrolling long details or forms. */
+.app-dialog{scroll-padding-top:76px;overscroll-behavior:contain}
+.app-dialog>.dialog-heading{position:sticky;top:0;z-index:2;flex-shrink:0}
+.app-dialog>.dialog-heading h2{min-width:0;overflow-wrap:anywhere}
+.app-dialog>.dialog-heading>[data-close]{flex:0 0 44px}
+.app-dialog input,.app-dialog select,.app-dialog textarea,.user-create-form input,.user-create-form select{scroll-margin-top:76px;min-width:0}
+.app-dialog [type=submit]{scroll-margin-bottom:16px}
+.app-dialog input:focus-visible,.app-dialog textarea:focus-visible,.app-dialog select:focus-visible{outline-offset:2px}
+.name-cell{min-width:0;overflow-wrap:anywhere}
+.name-cell strong,.name-cell small,.warehouse-card h2,.master-row strong,.user-row strong,.user-row p{overflow-wrap:anywhere}
+.user-create-form>label,.user-actions input{min-width:0}
+.health-hero .health-ring{flex-shrink:0}
+.warehouse-hero{gap:16px;padding:20px;margin-bottom:16px}
+.warehouse-hero .metric{padding:16px 14px}
+@media(min-width:900px) and (max-width:1099px){
+ .warehouse-hero .summary-grid{grid-template-columns:1.25fr repeat(3,minmax(0,1fr))}
+ .warehouse-hero .metric:nth-child(3){border-left:1px solid #ffffff21}
+ .warehouse-hero .metric:nth-child(n+3){border-top:0}
+ .warehouse-hero .metric{gap:8px;padding:14px 12px}
+ .warehouse-hero .metric-icon{width:32px;height:36px}
+ .warehouse-hero .metric strong{font-size:24px}
+ .warehouse-hero .metric:first-child strong{font-size:36px}
+}
+@media(max-width:600px){
+ .warehouse-hero{gap:12px;padding:16px;margin-bottom:16px}
+ .warehouse-hero .metric:first-child{padding:14px}
+ .warehouse-hero .metric:not(:first-child){min-height:78px;padding:10px 9px}
+ .view:not(#overview-view)>.page-heading{padding:16px;margin-bottom:16px}
+ #warehouse-stock-table{padding:12px 16px 16px}
+ #warehouse-stock-table table{min-width:0}
+ #warehouse-stock-table thead th{padding:10px 8px}
+ #warehouse-stock-table thead th:first-child{width:58%}
+ #warehouse-stock-table tbody th,#warehouse-stock-table tbody td{padding:12px 8px}
+ #warehouse-stock-table tbody th{font-size:13px}
+ #warehouse-stock-table tbody th small{font-size:11px}
+ #warehouse-stock-table .compact-stock-quantity{font-size:13px}
+ .mobile-cards td.name-cell:before{display:none}
+ .mobile-cards td.qty{white-space:normal;overflow-wrap:anywhere}
+ #material-table .mobile-cards tr:not(:has(.empty-cell)){grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-areas:'name badge' 'category category' 'stock minimum' 'actions actions';gap:8px 12px;padding:12px 0}
+ #material-table .mobile-cards tr:has(.empty-category){grid-template-areas:'name badge' 'stock minimum' 'actions actions'}
+ #material-table .mobile-cards td.name-cell{grid-area:name}
+ #material-table .mobile-cards td.status-cell{grid-area:badge;justify-self:end;align-self:start}
+ #material-table .mobile-cards td.status-cell:before,#material-table .mobile-cards td.category-cell:before{display:none}
+ #material-table .mobile-cards td.category-cell{grid-area:category;color:var(--muted);font-size:12px;margin-top:-2px}
+ #material-table .mobile-cards td.empty-category{display:none}
+ #material-table .mobile-cards td.qty{grid-area:stock}
+ #material-table .mobile-cards td[data-label="Minimum"]{grid-area:minimum}
+ #material-table .mobile-cards td.action-cell{grid-area:actions}
+ #material-table .mobile-cards .material-actions{justify-content:flex-start;gap:8px}
+ #movement-table .mobile-cards tr:not(:has(.empty-cell)),#report-movement-table .mobile-cards tr:not(:has(.empty-cell)){grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:'name name' 'date kind' 'qty warehouse' 'details details';gap:8px 12px;padding:12px 0}
+ #movement-table .mobile-cards td.name-cell,#report-movement-table .mobile-cards td.name-cell{grid-area:name;font-size:15px}
+ #movement-table .mobile-cards td[data-label="Tanggal"],#report-movement-table .mobile-cards td[data-label="Tanggal"]{grid-area:date;color:var(--muted);font-size:12px;align-self:center}
+ #movement-table .mobile-cards td[data-label="Tanggal"]:before,#report-movement-table .mobile-cards td[data-label="Tanggal"]:before,#movement-table .mobile-cards td[data-label="Jenis"]:before,#report-movement-table .mobile-cards td[data-label="Jenis"]:before{display:none}
+ #movement-table .mobile-cards td[data-label="Jenis"],#report-movement-table .mobile-cards td[data-label="Jenis"]{grid-area:kind;justify-self:end}
+ #movement-table .mobile-cards td.qty,#report-movement-table .mobile-cards td.qty{grid-area:qty;font-size:15px}
+ #movement-table .mobile-cards td[data-label="Gudang"],#report-movement-table .mobile-cards td[data-label="Gudang"]{grid-area:warehouse}
+ #movement-table .mobile-cards td.action-cell,#report-movement-table .mobile-cards td.action-cell{grid-area:details}
+ #movement-table .mobile-cards .movement-detail summary,#report-movement-table .mobile-cards .movement-detail summary{padding-block:6px}
+}
+
+#users-status:empty{display:none}
+#users-status:not(:empty){margin:12px 0;padding:10px 12px;border-radius:10px;font-size:13px;line-height:1.45}
+#users-status[data-state="success"]{color:var(--success-ink);background:var(--success-bg)}
+#users-status[data-state="error"]{color:var(--danger-ink);background:var(--danger-bg)}
+#users-status[data-state="loading"]{color:var(--info-ink);background:var(--info-bg)}
+.user-row p{color:var(--muted)}
+@media(max-width:600px){
+ .user-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .user-actions input{grid-column:1/-1;width:100%;min-width:0}
+ .user-actions button{width:100%;min-height:44px;white-space:normal;overflow-wrap:anywhere;font-size:12px}
+ .user-actions button:nth-child(4){grid-column:1/-1}
+}

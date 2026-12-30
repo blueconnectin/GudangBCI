@@ -33,3 +33,30 @@ test('Gudang loading, accessible retry and meaningful empty states', async ({pag
  await expect(page.locator('#movement-table')).toContainText('Belum ada pergerakan stok');
  expect(calls).toBe(2);
 });
+
+for(const width of [360,390,768,1024,1440])test('Compact stock details remain readable and keyboard accessible at '+width,async({page},info)=>{
+ const f=fixture();const {randomUUID}=require('node:crypto');
+ const write=(action,record)=>{const r=f.request(action,{requestId:randomUUID(),...record});expect(r.ok).toBe(true);return r.data;};
+ f.request('bootstrap');let data=write('saveWarehouse',{name:'Gudang Utama dengan Nama Sangat Panjang untuk Simulasi'});
+ const warehouse=data.warehouses[0].id,longName='Kabel Fiber Optik Outdoor ADSS 24 Core Double Jacket dengan Pelindung Tambahan',quantity=98765432.125;
+ data=write('saveMaterial',{code:'FO-24-CORE-ADSS-OUTDOOR',name:longName,unit:'m',minimum:500});const id=data.materials[0].id;
+ data=write('saveMovement',{kind:'IN',date:'2026-12-05',materialId:id,toId:warehouse,quantity});
+ for(let i=0;i<10;i++)write('saveMaterial',{code:'SP-'+i,name:'Splitter '+i,unit:'pcs',minimum:1});
+ await page.setViewportSize({width,height:900});
+ await page.exposeFunction('__warehouseRpc',payload=>f.c.warehouseRequest(payload));await page.addInitScript(()=>{window.google={script:{run:{withSuccessHandler(success){return {withFailureHandler(failure){return {warehouseRequest(payload){window.__warehouseRpc(payload).then(success,failure);}};}};}}}};});
+ await page.route('**/*',route=>route.fulfill({body:html(),contentType:'text/html'}));
+ await page.goto('https://gudang.test/');await expect(page.locator('#total-material')).toHaveText('11');
+ await page.locator('.nav-item[data-nav=warehouses]').click();const trigger=page.getByRole('button',{name:'Lihat stok'});await trigger.focus();await page.keyboard.press('Enter');
+ const dialog=page.getByRole('dialog',{name:'Gudang Utama dengan Nama Sangat Panjang untuk Simulasi'});
+ await expect(dialog).toBeVisible();const table=dialog.getByRole('table');
+ await expect(table.getByRole('columnheader',{name:'Material'})).toBeVisible();await expect(table.getByRole('columnheader',{name:'Stok tersedia'})).toBeVisible();
+ await expect(table.getByRole('rowheader',{name:new RegExp(longName)})).toBeVisible();await expect(table).toContainText('98.765.432,125');
+ const geometry=await dialog.evaluate(el=>{const table=el.querySelector('table');return {dialogFits:el.scrollWidth<=el.clientWidth+1,tableFits:table.scrollWidth<=table.clientWidth+1,headers:table.querySelectorAll('thead th').length,sticky:getComputedStyle(el.querySelector('.dialog-heading')).position};});
+ expect(geometry).toEqual({dialogFits:true,tableFits:true,headers:2,sticky:'sticky'});
+ await page.screenshot({path:info.outputPath('compact-stock-'+width+'.png')});
+ await dialog.getByRole('button',{name:'Berikutnya ›'}).click();await expect(table.getByRole('rowheader')).toHaveCount(1);await dialog.getByRole('button',{name:'‹ Sebelumnya'}).click();await expect(table.getByRole('rowheader')).toHaveCount(10);
+ await page.keyboard.press('Escape');await expect(dialog).toBeHidden();await expect(trigger).toBeFocused();
+ await page.locator('.nav-item[data-nav=materials]').click();await page.locator('#material-search').fill('FO-24-CORE');await expect(page.locator('#material-table')).toContainText(longName);await expect(page.locator('#material-table')).toContainText('98.765.432,125 m');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth)).toBe(false);
+ expect(f.request('bootstrap').data.materials.find(m=>m.id===id).stock).toBe(quantity);
+});
