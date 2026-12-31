@@ -21,7 +21,7 @@ function gmAuthUsersRows_(sheet){const rows=sheet.getDataRange().getValues().sli
 const GM_PORTAL_HEADERS_=['LINK_ID','PORTAL_UID','GUDANG_USER_ID','ACTIVE','CREATED_AT'];
 function gmPortalIdentity_(token){
  if(typeof token!=='string'||token.length>16000||!/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(token))throw Error('PORTAL_ACCESS_DENIED');
- let response;try{response=UrlFetchApp.fetch('https://mobile.blueconnect.id/api/gudang/identity',{method:'get',headers:{Authorization:'Bearer '+token},muteHttpExceptions:true,followRedirects:false,validateHttpsCertificates:true});}catch{throw Error('PORTAL_UNAVAILABLE');}
+ let response;try{response=UrlFetchApp.fetch('https://mobile.blueconnect.id/api/gudang/identity',{method:'get',headers:{Authorization:'Bearer '+token,'X-BCI-Policy-Version':'1'},muteHttpExceptions:true,followRedirects:false,validateHttpsCertificates:true});}catch{throw Error('PORTAL_UNAVAILABLE');}
  if(response.getResponseCode()===503)throw Error('PORTAL_UNAVAILABLE');
  if(response.getResponseCode()!==200)throw Error('PORTAL_ACCESS_DENIED');
  let d;try{d=JSON.parse(response.getContentText());}catch{throw Error('PORTAL_ACCESS_DENIED');}
@@ -36,7 +36,7 @@ function gmPortalLinks_(create=false){
  return {sheet,rows:values.slice(1)};
 }
 function gmPortalRole_(u,identity){
- if(!u||!gmAuthPublic_(u).active||!['ADMIN','GUDANG'].includes(u[3])||(u[3]==='ADMIN'&&!identity.portalAdmin))throw Error('PORTAL_ACCESS_DENIED');
+ if(!u||!gmAuthPublic_(u).active||!['ADMIN','GUDANG'].includes(u[3])||(u[3]==='ADMIN'&&!identity.portalAdmin)||(identity.requiredRole!==undefined&&identity.requiredRole!==u[3]))throw Error('PORTAL_ACCESS_DENIED');
 }
 function gmAuthPasswordUser_(sh,rows,x,now){
  const email=gmAuthEmail_(x.email),u=rows.find(r=>r[1]===email),cache=CacheService.getScriptCache(),key='gudang-login-'+gmAuthDigest_(email),attempts=Number(cache.get(key)||0);
